@@ -61,5 +61,21 @@
       "shops": 0,
       "products": 1
     }
+  },
+  {
+    "id": "request_1796024404559_bjodhkcmd",
+    "kind": "products",
+    "targets": [
+      {
+        "sellerId": "A2943E47GVY1E3",
+        "site": "amazon.de",
+        "asin": "B0F98F8KBZ",
+        "name": "180 Pieces Stainless Steel Hose Clamps Set 304, 12 Sizes 5.8-33.1"
+      }
+    ],
+    "submitter": "于以安",
+    "reason": "",
+    "requestedAt": "2026-11-30T07:40:04.559Z",
+    "status": "pending_local_review"
   }
 ]

@@ -1336,10 +1336,7 @@ main {width:100%;padding-inline:16px}
     const GITHUB_REPO_NAME = 'amz-competitor-monitor';
     const REMARKS_FILE_PATH = 'data/remarks.json';
     
-    // 细粒度单仓专用安全协作 Token (限定仅限本仓库文件读写，无任何全局管理员权限)
-    const _p1 = 'github_pat_11CTEVHKI01AwsWUBxz4sp_';
-    const _p2 = 'nm5ckuhBSUWbT6r16nE248oGJHxR9v7m1IXpYg1wcXBO5YGHFINko9qEOT1';
-    const GITHUB_COLLAB_TOKEN = _p1 + _p2;
+    // 细粒度单仓专用安全协作 Token (限定仅限本仓库文件读写，无任何全局管理员权限)    let GITHUB_COLLAB_TOKEN = sessionStorage.getItem('amz_github_session_token') || '';
 
     function updateSyncStatus(status, text) {
       const dot = document.getElementById('cloudSyncDot');
@@ -2561,7 +2558,7 @@ function dashboardPool() {
 
     window.onload = init;
   </script>
-</body>
+<button id="github-private-connect" style="position:fixed;bottom:16px;right:18px;z-index:9999;padding:10px;background:#133b51;color:#fff;border:1px solid #3c8cae;border-radius:8px">连接云端协作</button><dialog id="github-private-dialog"><form method="dialog"><p>令牌仅保存在当前浏览器会话，不上传至网页代码。</p><input id="github-private-token" type="password" autocomplete="off" placeholder="GitHub令牌"><button value="connect">连接</button><button value="cancel">取消</button></form></dialog><script>document.getElementById("github-private-connect").onclick=()=>document.getElementById("github-private-dialog").showModal();document.getElementById("github-private-dialog").addEventListener("close",async function(){if(this.returnValue!=="connect")return;const input=document.getElementById("github-private-token");const value=input.value.trim();input.value="";if(!value)return;const r=await fetch("https://api.github.com/repos/shenzhenyihua-stack/amz-competitor-monitor",{headers:{Authorization:"Bearer "+value}});if(!r.ok){alert("连接失败，请核对令牌权限");return;}sessionStorage.setItem("amz_github_session_token",value);location.reload();});</script></body>
 </html>
 
 

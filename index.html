@@ -1834,7 +1834,7 @@ main {width:100%;padding-inline:16px}
     // 判定商品是否属于“竞对上新”：
     // 规则：新增店铺链接的初始存量产品不属于上新；仅当定期抓取到不同于已有登记基线内的全新款式，且自登记日起一个自然月内的产品，才展示在【竞对上新】栏目
 function radarWeek(p,now=Date.now()) {
- if(!p||!p.asin||['historical_backfill','pending_review'].includes(p.radarStatus)||radarBaseline.has(p.asin))return 0;
+ if(!p||!p.asin||p.radarStatus==='historical_backfill'||radarBaseline.has(p.asin))return 0;
  const m=String(p.firstSeenDate||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);if(!m)return 0;
  const start=Date.UTC(+m[1],+m[2]-1,+m[3]);const d=new Date(start);
  if(d.getUTCFullYear()!==+m[1]||d.getUTCMonth()!==+m[2]-1||d.getUTCDate()!==+m[3])return 0;
@@ -1842,7 +1842,8 @@ function radarWeek(p,now=Date.now()) {
  const monday=t=>t-((new Date(t).getUTCDay()+6)%7)*86400000;
  const age=Math.floor((monday(today)-monday(start))/604800000);return age>=0&&age<4?4-age:0;
 }
-function isRadarNew(p){return radarWeek(p)>0;}
+function isRadarListed(p){return radarWeek(p)>0;}
+function isRadarNew(p){return isRadarListed(p)&&p.radarStatus!=='pending_review';}
 
     let selectedSite='all';
     function siteOf(p) { const m=String(p.site||p.url||p.marketplace||'').toLowerCase().match(/amazon\.(com\.au|com\.br|com\.mx|co\.uk|co\.jp|com|de|fr|it|es|ca|nl|se|pl|be|ie)/);return m?'amazon.'+m[1]:'未知站点'; }
@@ -1869,7 +1870,7 @@ function isRadarNew(p){return radarWeek(p)>0;}
       if(filter.disabled)filter.value='all';if((mixed||!code)&&/^price/.test(sort.value))sort.value='default';
     }
 
-    function refreshSiteCounts(){updatePriceControls();document.getElementById('tabBadgeAll').textContent=siteProducts().length;document.getElementById('tabBadgeNew').textContent=siteProducts().filter(isRadarNew).length;refreshFollowCount();document.getElementById('kpiProducts').textContent=dashboardPool().length+' 款';document.getElementById('kpiShops').textContent=new Set(siteProducts().map(p=>p.sellerId)).size+' 个';document.getElementById('kpiSub1').textContent=selectedSite==='all'?'全部站点':selectedSite;}
+    function refreshSiteCounts(){updatePriceControls();document.getElementById('tabBadgeAll').textContent=siteProducts().length;document.getElementById('tabBadgeNew').textContent=siteProducts().filter(isRadarListed).length;refreshFollowCount();document.getElementById('kpiProducts').textContent=dashboardPool().length+' 款';document.getElementById('kpiShops').textContent=new Set(siteProducts().map(p=>p.sellerId)).size+' 个';document.getElementById('kpiSub1').textContent=selectedSite==='all'?'全部站点':selectedSite;}
     function changeSite(){selectedSite=document.getElementById('siteFilter').value;currentShop='all';document.getElementById('priceFilter').value='all';updatePriceControls();renderShopChips();applyFilters();refreshSiteCounts();document.getElementById('siteStatus').textContent=selectedSite==='all'?'当前：全部站点 · 售价保留采集币种':'当前：'+selectedSite+' · 售价保留采集币种';}
     function normalizeShopUrl(rawUrl) {
       if (!rawUrl) return '';
@@ -1924,13 +1925,13 @@ function isRadarNew(p){return radarWeek(p)>0;}
  function renderRadarWeeks(){
  let bar=document.getElementById('four-week-rotation');if(!bar){bar=document.createElement('div');bar.id='four-week-rotation';document.getElementById('productGrid').before(bar);}
  bar.hidden=dashboardMode!=='new';if(bar.hidden)return;
- const pool=siteProducts().filter(isRadarNew);
- bar.innerHTML=[0,1,2,3,4].map(w=>'<button type="button" class="view-btn '+(selectedRadarWeek===w?'active':'')+'" data-week="'+w+'">'+(w?'第'+w+'周'+(w===4?' · 最新':''):'全部四周')+' · '+pool.filter(p=>!w||radarWeek(p)===w).length+'</button>').join('')+'<small>北京时间周一轮转：第1周最早，第4周最新；到期保留在全部产品。</small>';
+ const pool=siteProducts().filter(isRadarListed);
+ bar.innerHTML=[0,1,2,3,4].map(w=>'<button type="button" class="view-btn '+(selectedRadarWeek===w?'active':'')+'" data-week="'+w+'">'+(w?'第'+w+'周'+(w===4?' · 最新':''):'全部四周')+' · '+pool.filter(p=>!w||radarWeek(p)===w).length+'</button>').join('')+'<small>北京时间周一轮转：第1周最早，第4周最新。待核实记录按首次采集周展示，不代表刚上架；历史补录不计上新。</small>';
  bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{selectedRadarWeek=Number(b.dataset.week);applyFilters();});
  }
  
 function dashboardPool() {
-      if(dashboardMode==='new') return siteProducts().filter(p=>isRadarNew(p)&&(!selectedRadarWeek||radarWeek(p)===selectedRadarWeek));
+      if(dashboardMode==='new') return siteProducts().filter(p=>isRadarListed(p)&&(!selectedRadarWeek||radarWeek(p)===selectedRadarWeek));
       if(dashboardMode==='follow') return siteProducts().filter(p=>String(getRemark(p.asin)||'').trim());
       return siteProducts();
     }
@@ -1962,7 +1963,7 @@ function dashboardPool() {
       initSites();
       initRemarks();
       refreshFollowCount();
-      const newItems = siteProducts().filter(isRadarNew);
+      const newItems = siteProducts().filter(isRadarListed);
       document.getElementById('tabBadgeAll').textContent = siteProducts().length;
       document.getElementById('tabBadgeNew').textContent = newItems.length;
 
@@ -2135,7 +2136,7 @@ function dashboardPool() {
         banner.className = 'mode-banner new-mode';
         bTitle.textContent = '🔥 当前视图：竞对上新看板 (新品雷达)';
         bDesc.textContent = '按巡检首次发现日期分四周展示：第4周最新，每周向前轮转，到期仅退出上新栏目。';
-        const newTotal = siteProducts().filter(isRadarNew).length;
+        const newTotal = siteProducts().filter(isRadarListed).length;
         document.getElementById('kpiTitle2').textContent = '近四周竞对上新总数';
         document.getElementById('kpiProducts').textContent = newTotal + ' 款';
       }
@@ -2324,7 +2325,7 @@ function dashboardPool() {
       const sortV = document.getElementById('sortSelect').value;
 
       let list = siteProducts().filter(p => {
-        if (dashboardMode === 'new' && (!isRadarNew(p)||(selectedRadarWeek&&radarWeek(p)!==selectedRadarWeek))) return false;
+        if (dashboardMode === 'new' && (!isRadarListed(p)||(selectedRadarWeek&&radarWeek(p)!==selectedRadarWeek))) return false;
         if (dashboardMode === 'follow' && !String(getRemark(p.asin)||'').trim()) return false;
         if (selectedSite!=='all' && siteOf(p)!==selectedSite) return false;
         if (currentShop !== 'all' && p.sellerId !== currentShop) return false;
@@ -2461,7 +2462,7 @@ function dashboardPool() {
         card.innerHTML = `
           <div class="img-box" onclick="openModal('${p.asin}')">
             <span class="brand-badge">${escapeHtml(p.brand)}</span><span class="site-badge">${escapeHtml(displaySite(p))}</span>
-            ${isRadarNew(p) ? `<span class="new-badge">🔥 NEW</span>` : ''}
+            ${isRadarNew(p) ? `<span class="new-badge">🔥 NEW</span>` : (p.radarStatus==='pending_review' ? `<span class="new-badge" style="background:#705215">首次采集·待核实</span>` : '')}
             <img src="${p.imgSrc}" alt="${p.asin}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMjE4Ij48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjMjAzMTQyIi8+PHRleHQgeD0iMTUwIiB5PSIxMTIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNiOWM5ZDciIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE2Ij5JbWFnZSB1bmF2YWlsYWJsZTwvdGV4dD48L3N2Zz4='">
           </div>
           <div class="card-body">

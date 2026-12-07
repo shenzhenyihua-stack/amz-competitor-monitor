@@ -1,0 +1,18 @@
+[
+  {
+    "sellerId": "A16QV2T7BU3ZKC",
+    "site": "",
+    "asin": null,
+    "scope": "shop",
+    "requestId": "c5bc3a6d-d40f-42ad-8603-d3be9f1ff649",
+    "deletedAt": "2026-11-19T10:26:30.327Z"
+  },
+  {
+    "sellerId": "A2943E47GVY1E3",
+    "site": "amazon.de",
+    "asin": "B0F98F8KBZ",
+    "scope": "product",
+    "requestId": "request_1795596945076_7h642qv5uxp",
+    "deletedAt": "2026-11-26T01:11:23.210Z"
+  }
+]
